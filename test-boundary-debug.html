@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Boundary Test - Debug Tool</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 { color: #2c3e50; margin-top: 0; }
+        h2 { color: #34495e; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+        }
+        button:hover { background: #2980b9; }
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        .result {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success { color: #27ae60; font-weight: bold; }
+        .error { color: #e74c3c; font-weight: bold; }
+        .info { color: #2980b9; }
+        select {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #bdc3c7;
+            font-size: 14px;
+            min-width: 300px;
+        }
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .status.ok { background: #27ae60; color: white; }
+        .status.fail { background: #e74c3c; color: white; }
+        .status.warn { background: #f39c12; color: white; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔍 Boundary Loading Debug Tool</h1>
+        <p>Tool untuk test boundary loading Batang, Pati, dan wilayah lain</p>
+    </div>
+
+    <div class="card">
+        <h2>1. Database Check</h2>
+        <button onclick="checkDatabase()">Check WILAYAH_OSM Database</button>
+        <div id="db-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+        <h2>2. Test Specific Region</h2>
+        <select id="region-select">
+            <option value="Kabupaten Batang">Kabupaten Batang (Problem Case)</option>
+            <option value="Kabupaten Pati">Kabupaten Pati (Problem Case)</option>
+            <option value="KOTA SEMARANG">KOTA SEMARANG (Control)</option>
+            <option value="Kabupaten Kendal">Kabupaten Kendal</option>
+            <option value="Kabupaten Kudus">Kabupaten Kudus</option>
+            <option value="Kabupaten Pekalongan">Kabupaten Pekalongan</option>
+            <option value="Kabupaten Rembang">Kabupaten Rembang</option>
+        </select>
+        <button onclick="testRegion()">Test Region</button>
+        <div id="region-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+        <h2>3. Direct API Test</h2>
+        <p>Test Nominatim API directly (bypass app code)</p>
+        <button onclick="testBatangDirect()">Test Batang OSM ID</button>
+        <button onclick="testPatiDirect()">Test Pati OSM ID</button>
+        <button onclick="testQueryString()">Test Query String</button>
+        <div id="api-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+        <h2>4. Environment Check</h2>
+        <button onclick="checkEnvironment()">Check Current Environment</button>
+        <div id="env-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+        <h2>5. Bulk Test (All Problem Regions)</h2>
+        <button onclick="bulkTest()">Run Bulk Test</button>
+        <button onclick="exportResults()">Export Results</button>
+        <div id="bulk-result" class="result" style="display:none;"></div>
+    </div>
+
+    <script src="./wilayah_osm.js"></script>
+    <script>
+        let testResults = [];
+
+        function log(elementId, message, type = 'info') {
+            const el = document.getElementById(elementId);
+            el.style.display = 'block';
+            const className = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
+            el.innerHTML += `<span class="${className}">${message}</span>\n`;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function clearLog(elementId) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = '';
+            el.style.display = 'block';
+        }
+
+        function checkDatabase() {
+            clearLog('db-result');
+            log('db-result', '=== CHECKING WILAYAH_OSM DATABASE ===\n');
+            
+            if (typeof WILAYAH_OSM === 'undefined') {
+                log('db-result', '❌ ERROR: WILAYAH_OSM is not defined!', 'error');
+                log('db-result', '   → File wilayah_osm.js tidak ter-load', 'error');
+                return;
+            }
+
+            log('db-result', '✅ WILAYAH_OSM loaded', 'success');
+            
+            const totalRegions = Object.keys(WILAYAH_OSM).length;
+            log('db-result', `📊 Total regions: ${totalRegions}`);
+            
+            log('db-result', '\n--- Problem Cases ---');
+            const testCases = [
+                'Kabupaten Batang',
+                'Kabupaten Pati'
+            ];
+            
+            testCases.forEach(nama => {
+                const osmId = WILAYAH_OSM[nama];
+                if (osmId) {
+                    log('db-result', `✅ ${nama}: ${osmId}`, 'success');
+                } else {
+                    log('db-result', `❌ ${nama}: NOT FOUND`, 'error');
+                }
+            });
+
+            log('db-result', '\n--- Jawa Tengah Regions ---');
+            const jatengRegions = Object.keys(WILAYAH_OSM)
+                .filter(k => k.match(/Batang|Pati|Semarang|Kendal|Kudus/i))
+                .slice(0, 10);
+            
+            jatengRegions.forEach(nama => {
+                log('db-result', `   ${nama}: ${WILAYAH_OSM[nama]}`);
+            });
+
+            log('db-result', '\n✅ Database check complete', 'success');
+        }
+
+        async function testRegion() {
+            const regionName = document.getElementById('region-select').value;
+            clearLog('region-result');
+            log('region-result', `=== TESTING: ${regionName} ===\n`);
+
+            if (typeof WILAYAH_OSM === 'undefined') {
+                log('region-result', '❌ WILAYAH_OSM not loaded!', 'error');
+                return;
+            }
+
+            const osmId = WILAYAH_OSM[regionName];
+            
+            if (!osmId) {
+                log('region-result', `❌ No OSM ID found for ${regionName}`, 'error');
+                log('region-result', '   → Region not in database', 'error');
+                return;
+            }
+
+            log('region-result', `📋 OSM ID: ${osmId}`, 'success');
+            log('region-result', `🔗 OSM URL: https://www.openstreetmap.org/relation/${osmId}\n`);
+
+            log('region-result', '⏳ Testing Nominatim lookup API...');
+            
+            try {
+                const url = `https://nominatim.openstreetmap.org/lookup?osm_ids=R${osmId}&format=json`;
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (!data || data.length === 0) {
+                    log('region-result', '❌ No data returned from API', 'error');
+                    return;
+                }
+
+                log('region-result', '✅ API Response received', 'success');
+                log('region-result', `   Display Name: ${data[0].display_name}`);
+                log('region-result', `   Latitude: ${data[0].lat}`);
+                log('region-result', `   Longitude: ${data[0].lon}`);
+                log('region-result', `   Type: ${data[0].type}`);
+                log('region-result', `   OSM Type: ${data[0].osm_type}`);
+                
+                if (data[0].geojson) {
+                    log('region-result', '✅ GeoJSON polygon available', 'success');
+                } else {
+                    log('region-result', '⚠️  No GeoJSON in response', 'error');
+                }
+
+                log('region-result', '\n✅ Test PASSED - Region can be loaded', 'success');
+                
+            } catch (error) {
+                log('region-result', `❌ Error: ${error.message}`, 'error');
+                
+                if (error.message.includes('CORS')) {
+                    log('region-result', '   → CORS blocked! Use localhost:8080', 'error');
+                } else if (error.message.includes('429')) {
+                    log('region-result', '   → Rate limited! Wait 1-2 minutes', 'error');
+                }
+            }
+        }
+
+        async function testBatangDirect() {
+            clearLog('api-result');
+            log('api-result', '=== DIRECT API TEST: Batang (OSM ID 3316755) ===\n');
+            await testOsmId(3316755, 'api-result');
+        }
+
+        async function testPatiDirect() {
+            clearLog('api-result');
+            log('api-result', '=== DIRECT API TEST: Pati (OSM ID 3316750) ===\n');
+            await testOsmId(3316750, 'api-result');
+        }
+
+        async function testOsmId(osmId, logId) {
+            log(logId, `⏳ Fetching OSM relation ${osmId}...`);
+            
+            try {
+                const url = `https://nominatim.openstreetmap.org/lookup?osm_ids=R${osmId}&format=geojson&polygon_geojson=1&addressdetails=0`;
+                log(logId, `🔗 URL: ${url}\n`);
+                
+                const response = await fetch(url);
+                log(logId, `📡 Status: ${response.status} ${response.statusText}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (!data.features || data.features.length === 0) {
+                    log(logId, '❌ No features in response', 'error');
+                    return false;
+                }
+
+                const feature = data.features[0];
+                log(logId, '✅ Feature received', 'success');
+                log(logId, `   Type: ${feature.geometry.type}`);
+                
+                if (feature.geometry.type === 'Polygon') {
+                    log(logId, `   Coordinates: ${feature.geometry.coordinates[0].length} points`);
+                } else if (feature.geometry.type === 'MultiPolygon') {
+                    const total = feature.geometry.coordinates.reduce((sum, poly) => sum + poly[0].length, 0);
+                    log(logId, `   Coordinates: ${feature.geometry.coordinates.length} polygons, ${total} points total`);
+                }
+
+                // Calculate bbox
+                let allCoords = [];
+                if (feature.geometry.type === 'Polygon') {
+                    allCoords = feature.geometry.coordinates[0];
+                } else {
+                    feature.geometry.coordinates.forEach(poly => {
+                        allCoords = allCoords.concat(poly[0]);
+                    });
+                }
+
+                const lats = allCoords.map(c => c[1]);
+                const lngs = allCoords.map(c => c[0]);
+                
+                log(logId, `\n📍 Bounding Box:`);
+                log(logId, `   Latitude: ${Math.min(...lats).toFixed(4)} to ${Math.max(...lats).toFixed(4)}`);
+                log(logId, `   Longitude: ${Math.min(...lngs).toFixed(4)} to ${Math.max(...lngs).toFixed(4)}`);
+                log(logId, `   Center: ${((Math.min(...lats) + Math.max(...lats))/2).toFixed(4)}, ${((Math.min(...lngs) + Math.max(...lngs))/2).toFixed(4)}`);
+
+                log(logId, '\n✅ API Test PASSED', 'success');
+                return true;
+                
+            } catch (error) {
+                log(logId, `❌ Error: ${error.message}`, 'error');
+                
+                if (error.message.includes('CORS') || window.location.protocol === 'file:') {
+                    log(logId, '\n⚠️  CORS ISSUE DETECTED', 'error');
+                    log(logId, '   Current URL: ' + window.location.href);
+                    log(logId, '   ❌ Use file:// or Live Preview', 'error');
+                    log(logId', '   ✅ Use: python -m http.server 8080', 'success');
+                    log(logId, '   ✅ Open: http://localhost:8080', 'success');
+                }
+                return false;
+            }
+        }
+
+        async function testQueryString() {
+            clearLog('api-result');
+            log('api-result', '=== QUERY STRING TEST ===\n');
+            
+            const queries = [
+                'Kabupaten Batang, Jawa Tengah, Indonesia',
+                'Batang Regency, Jawa Tengah, Indonesia',
+                'Kabupaten Batang, Indonesia'
+            ];
+
+            for (let i = 0; i < queries.length; i++) {
+                const q = queries[i];
+                log('api-result', `\n[${i+1}] Testing query: "${q}"`);
+                
+                try {
+                    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=3&countrycodes=id`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    
+                    if (data.length === 0) {
+                        log('api-result', '   ❌ No results', 'error');
+                    } else {
+                        log('api-result', `   ✅ Found ${data.length} results:`, 'success');
+                        data.forEach((item, idx) => {
+                            log('api-result', `      ${idx+1}. ${item.display_name}`);
+                            log('api-result', `         → Lat: ${item.lat}, Lon: ${item.lon}`);
+                        });
+                    }
+                    
+                    await new Promise(r => setTimeout(r, 1500)); // Rate limit
+                    
+                } catch (error) {
+                    log('api-result', `   ❌ Error: ${error.message}`, 'error');
+                }
+            }
+            
+            log('api-result', '\n✅ Query string test complete', 'success');
+        }
+
+        function checkEnvironment() {
+            clearLog('env-result');
+            log('env-result', '=== ENVIRONMENT CHECK ===\n');
+            
+            log('env-result', `🌐 URL: ${window.location.href}`);
+            log('env-result', `   Protocol: ${window.location.protocol}`);
+            log('env-result', `   Host: ${window.location.host}`);
+            log('env-result', `   Port: ${window.location.port || 'default'}`);
+            
+            if (window.location.protocol === 'file:') {
+                log('env-result', '\n❌ WARNING: Using file:// protocol', 'error');
+                log('env-result', '   → Will cause CORS errors', 'error');
+                log('env-result', '   ✅ Use: python -m http.server 8080', 'success');
+            } else if (window.location.port === '3000') {
+                log('env-result', '\n⚠️  WARNING: Using Live Preview (port 3000)', 'error');
+                log('env-result', '   → May cause CORS errors with Nominatim', 'error');
+                log('env-result', '   ✅ Use: python -m http.server 8080', 'success');
+            } else if (window.location.host.includes('localhost') || window.location.host.includes('127.0.0.1')) {
+                log('env-result', '\n✅ Good: Using localhost', 'success');
+            }
+
+            log('env-result', `\n🖥️  User Agent: ${navigator.userAgent}`);
+            log('env-result', `\n📦 WILAYAH_OSM loaded: ${typeof WILAYAH_OSM !== 'undefined' ? '✅ Yes' : '❌ No'}`);
+            
+            if (typeof WILAYAH_OSM !== 'undefined') {
+                log('env-result', `   Total regions: ${Object.keys(WILAYAH_OSM).length}`);
+            }
+
+            log('env-result', '\n✅ Environment check complete', 'success');
+        }
+
+        async function bulkTest() {
+            clearLog('bulk-result');
+            log('bulk-result', '=== BULK TEST: Problem Regions ===\n');
+            
+            testResults = [];
+            
+            const regions = [
+                'Kabupaten Batang',
+                'Kabupaten Pati',
+                'KOTA SEMARANG',
+                'Kabupaten Kendal',
+                'Kabupaten Kudus'
+            ];
+
+            for (let i = 0; i < regions.length; i++) {
+                const nama = regions[i];
+                log('bulk-result', `\n[${i+1}/${regions.length}] Testing: ${nama}`);
+                
+                if (typeof WILAYAH_OSM === 'undefined') {
+                    log('bulk-result', '   ❌ Database not loaded', 'error');
+                    testResults.push({ nama, status: 'DB_ERROR', osmId: null });
+                    continue;
+                }
+
+                const osmId = WILAYAH_OSM[nama];
+                
+                if (!osmId) {
+                    log('bulk-result', '   ❌ No OSM ID', 'error');
+                    testResults.push({ nama, status: 'NO_OSM_ID', osmId: null });
+                    continue;
+                }
+
+                log('bulk-result', `   OSM ID: ${osmId}`);
+                
+                try {
+                    const url = `https://nominatim.openstreetmap.org/lookup?osm_ids=R${osmId}&format=json`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    
+                    if (data && data.length > 0) {
+                        log('bulk-result', `   ✅ SUCCESS`, 'success');
+                        testResults.push({ nama, status: 'SUCCESS', osmId, data: data[0] });
+                    } else {
+                        log('bulk-result', `   ❌ No data`, 'error');
+                        testResults.push({ nama, status: 'NO_DATA', osmId });
+                    }
+                    
+                } catch (error) {
+                    log('bulk-result', `   ❌ Error: ${error.message}`, 'error');
+                    testResults.push({ nama, status: 'ERROR', osmId, error: error.message });
+                }
+                
+                await new Promise(r => setTimeout(r, 1500)); // Rate limit
+            }
+
+            log('bulk-result', '\n=== SUMMARY ===');
+            const success = testResults.filter(r => r.status === 'SUCCESS').length;
+            const total = testResults.length;
+            log('bulk-result', `\n✅ Success: ${success}/${total}`, success === total ? 'success' : 'error');
+            
+            testResults.forEach((r, i) => {
+                const status = r.status === 'SUCCESS' ? '✅' : '❌';
+                log('bulk-result', `${status} ${r.nama} (${r.status})`);
+            });
+
+            log('bulk-result', '\n✅ Bulk test complete', 'success');
+        }
+
+        function exportResults() {
+            if (testResults.length === 0) {
+                alert('Run bulk test first!');
+                return;
+            }
+
+            const report = {
+                timestamp: new Date().toISOString(),
+                url: window.location.href,
+                userAgent: navigator.userAgent,
+                results: testResults
+            };
+
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `boundary-test-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            alert('Results exported!');
+        }
+
+        // Auto-run database check on load
+        window.addEventListener('load', function() {
+            setTimeout(checkDatabase, 500);
+        });
+    </script>
+</body>
+</html>

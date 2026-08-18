@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Dropdown Wilayah</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #00ff00;
+        }
+        .pass { color: #00ff00; }
+        .fail { color: #ff0000; }
+        .warning { color: #ffaa00; }
+        pre {
+            background: #000;
+            padding: 10px;
+            border: 1px solid #333;
+            margin: 10px 0;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Debug Dropdown Wilayah - Peta Elevasi</h1>
+    
+    <h2>1. File Loading Status</h2>
+    <div id="file-status"></div>
+    
+    <h2>2. DOM Elements</h2>
+    <div id="dom-status"></div>
+    
+    <h2>3. WILAYAH_DATA Status</h2>
+    <div id="data-status"></div>
+    
+    <h2>4. Manual Actions</h2>
+    <button onclick="testLoadScript()">Load wilayah.js</button>
+    <button onclick="testInitDropdown()">Init Dropdown Manually</button>
+    <button onclick="checkWilayahPanel()">Check wilayah-panel</button>
+    
+    <h2>5. Console Output</h2>
+    <pre id="console-output"></pre>
+    
+    <script src="./wilayah.js"></script>
+    
+    <script>
+        let consoleLog = [];
+        
+        function log(msg, type = 'info') {
+            const className = type === 'error' ? 'fail' : (type === 'warning' ? 'warning' : 'pass');
+            consoleLog.push(`<span class="${className}">[${type.toUpperCase()}] ${msg}</span>`);
+            updateConsole();
+            console.log(`[${type.toUpperCase()}] ${msg}`);
+        }
+        
+        function updateConsole() {
+            document.getElementById('console-output').innerHTML = consoleLog.join('\n');
+        }
+        
+        // Test 1: File Loading
+        function checkFileLoading() {
+            const status = [];
+            
+            // Check wilayah.js
+            if (typeof WILAYAH_DATA !== 'undefined') {
+                status.push(`<span class="pass">✓ wilayah.js loaded</span>`);
+                log('wilayah.js loaded successfully');
+            } else {
+                status.push(`<span class="fail">✗ wilayah.js NOT loaded</span>`);
+                log('wilayah.js NOT loaded', 'error');
+            }
+            
+            document.getElementById('file-status').innerHTML = status.join('<br>');
+        }
+        
+        // Test 2: DOM Elements
+        function checkDOMElements() {
+            const status = [];
+            const elements = [
+                'wilayah-wrap',
+                'wilayah-display',
+                'wilayah-display-text',
+                'wilayah-panel',
+                'wilayah-list',
+                'wilayah-search'
+            ];
+            
+            elements.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    status.push(`<span class="pass">✓ #${id} exists</span>`);
+                    log(`Element #${id} found`);
+                } else {
+                    status.push(`<span class="fail">✗ #${id} NOT found</span>`);
+                    log(`Element #${id} NOT found`, 'warning');
+                }
+            });
+            
+            document.getElementById('dom-status').innerHTML = status.join('<br>');
+        }
+        
+        // Test 3: WILAYAH_DATA
+        function checkWILAYAHDATA() {
+            const status = [];
+            
+            if (typeof WILAYAH_DATA !== 'undefined') {
+                status.push(`<span class="pass">✓ WILAYAH_DATA defined</span>`);
+                status.push(`<span class="pass">✓ Length: ${WILAYAH_DATA.length} provinces</span>`);
+                
+                let totalKabKota = 0;
+                WILAYAH_DATA.forEach(prov => {
+                    totalKabKota += prov.i.length;
+                });
+                status.push(`<span class="pass">✓ Total: ${totalKabKota} kabupaten/kota</span>`);
+                
+                log(`WILAYAH_DATA: ${WILAYAH_DATA.length} provinces, ${totalKabKota} kab/kota`);
+                
+                // Show first 3 entries
+                status.push('<br><strong>Sample Data:</strong>');
+                for (let i = 0; i < Math.min(3, WILAYAH_DATA.length); i++) {
+                    const prov = WILAYAH_DATA[i];
+                    status.push(`<span class="pass">  ${prov.g}: ${prov.i.length} items</span>`);
+                    status.push(`<span class="pass">    First: ${prov.i[0]}</span>`);
+                }
+            } else {
+                status.push(`<span class="fail">✗ WILAYAH_DATA NOT defined</span>`);
+                log('WILAYAH_DATA is undefined', 'error');
+            }
+            
+            document.getElementById('data-status').innerHTML = status.join('<br>');
+        }
+        
+        // Test Actions
+        function testLoadScript() {
+            log('Attempting to reload wilayah.js...');
+            const script = document.createElement('script');
+            script.src = './wilayah.js?' + Date.now();
+            script.onload = () => {
+                log('wilayah.js reloaded successfully');
+                checkWILAYAHDATA();
+            };
+            script.onerror = () => {
+                log('Failed to load wilayah.js', 'error');
+            };
+            document.body.appendChild(script);
+        }
+        
+        function testInitDropdown() {
+            log('Testing manual dropdown initialization...');
+            
+            // Check if wilayah-panel exists
+            let panel = document.getElementById('wilayah-panel');
+            if (!panel) {
+                log('Creating wilayah-panel...', 'warning');
+                panel = document.createElement('div');
+                panel.id = 'wilayah-panel';
+                panel.innerHTML = `
+                    <div id="wilayah-search-wrap">
+                        <input type="text" id="wilayah-search" placeholder="Search..." />
+                    </div>
+                    <div id="wilayah-list">
+                        <div id="wilayah-empty">No data</div>
+                    </div>
+                `;
+                panel.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:20px;border:2px solid #000;z-index:9999;min-width:300px;';
+                document.body.appendChild(panel);
+                log('wilayah-panel created');
+            }
+            
+            // Try to populate
+            if (typeof WILAYAH_DATA !== 'undefined') {
+                const list = document.getElementById('wilayah-list');
+                if (list) {
+                    list.innerHTML = '';
+                    
+                    WILAYAH_DATA.forEach(prov => {
+                        const groupLabel = document.createElement('div');
+                        groupLabel.textContent = prov.g;
+                        groupLabel.style.cssText = 'font-weight:bold;padding:8px;background:#f0f0f0;color:#000;';
+                        list.appendChild(groupLabel);
+                        
+                        prov.i.forEach(kab => {
+                            const item = document.createElement('div');
+                            item.textContent = kab;
+                            item.style.cssText = 'padding:6px 12px;cursor:pointer;color:#000;';
+                            item.onmouseover = () => item.style.background = '#e0e0e0';
+                            item.onmouseout = () => item.style.background = '';
+                            item.onclick = () => {
+                                log(`Selected: ${kab} (${prov.g})`);
+                                alert(`Selected: ${kab}`);
+                            };
+                            list.appendChild(item);
+                        });
+                    });
+                    
+                    log(`Populated ${WILAYAH_DATA.length} provinces into dropdown`);
+                } else {
+                    log('wilayah-list element not found', 'error');
+                }
+            } else {
+                log('WILAYAH_DATA not available', 'error');
+            }
+        }
+        
+        function checkWilayahPanel() {
+            const panel = document.getElementById('wilayah-panel');
+            if (panel) {
+                log('wilayah-panel found!');
+                log(`Display: ${window.getComputedStyle(panel).display}`);
+                log(`Position: ${window.getComputedStyle(panel).position}`);
+                log(`Children: ${panel.children.length}`);
+                
+                // Show it if hidden
+                if (window.getComputedStyle(panel).display === 'none') {
+                    panel.style.display = 'flex';
+                    panel.style.flexDirection = 'column';
+                    log('Panel visibility toggled to flex');
+                }
+            } else {
+                log('wilayah-panel NOT found in DOM', 'error');
+            }
+        }
+        
+        // Run tests on load
+        window.addEventListener('DOMContentLoaded', () => {
+            log('=== DOM Content Loaded ===');
+            setTimeout(() => {
+                checkFileLoading();
+                checkDOMElements();
+                checkWILAYAHDATA();
+                log('=== All checks complete ===');
+            }, 100);
+        });
+    </script>
+</body>
+</html>

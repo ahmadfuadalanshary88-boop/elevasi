@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Debug Dropdown Wilayah</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #60a5fa;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+        .section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .section-title {
+            color: #fbbf24;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .status-item {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        .pass {
+            background: #064e3b;
+            color: #34d399;
+            border-left: 4px solid #10b981;
+        }
+        .fail {
+            background: #7f1d1d;
+            color: #fca5a5;
+            border-left: 4px solid #ef4444;
+        }
+        .warning {
+            background: #78350f;
+            color: #fcd34d;
+            border-left: 4px solid #f59e0b;
+        }
+        .info {
+            background: #1e3a8a;
+            color: #93c5fd;
+            border-left: 4px solid #3b82f6;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .btn-success { background: #16a34a; }
+        .btn-success:hover { background: #15803d; }
+        .btn-warning { background: #f59e0b; }
+        .btn-warning:hover { background: #d97706; }
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { background: #b91c1c; }
+        
+        .code-block {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+            overflow-x: auto;
+            font-size: 0.85rem;
+        }
+        .data-preview {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .data-item {
+            padding: 4px 8px;
+            border-bottom: 1px solid #334155;
+        }
+        .data-item:hover {
+            background: #334155;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+        .badge-primary { background: #3b82f6; color: white; }
+        .badge-success { background: #10b981; color: white; }
+        .badge-danger { background: #ef4444; color: white; }
+        
+        #loading {
+            text-align: center;
+            padding: 20px;
+            color: #60a5fa;
+        }
+        .spinner {
+            border: 3px solid #334155;
+            border-top: 3px solid #60a5fa;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 15px;
+        }
+        .card-title {
+            color: #60a5fa;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        .card-value {
+            color: #e2e8f0;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug Dropdown Wilayah</h1>
+        <p class="subtitle">Peta Elevasi v3.3.2 - Diagnostic Tool</p>
+
+        <div id="loading">
+            <div class="spinner"></div>
+            <p>Memuat dan menganalisis...</p>
+        </div>
+
+        <div id="results" style="display:none;">
+            <!-- Section 1: File Loading -->
+            <div class="section">
+                <div class="section-title">📁 1. Status Pemuatan File</div>
+                <div id="file-status"></div>
+            </div>
+
+            <!-- Section 2: Data Analysis -->
+            <div class="section">
+                <div class="section-title">📊 2. Analisis Data WILAYAH_DATA</div>
+                <div id="data-status"></div>
+                <div class="grid" id="data-cards"></div>
+            </div>
+
+            <!-- Section 3: DOM Elements -->
+            <div class="section">
+                <div class="section-title">🏗️ 3. Elemen DOM</div>
+                <div id="dom-status"></div>
+            </div>
+
+            <!-- Section 4: Sample Data -->
+            <div class="section">
+                <div class="section-title">🔬 4. Sample Data (3 Provinsi Pertama)</div>
+                <div id="sample-data" class="data-preview"></div>
+            </div>
+
+            <!-- Section 5: Actions -->
+            <div class="section">
+                <div class="section-title">⚡ 5. Tindakan Manual</div>
+                <button onclick="openMainApp()" class="btn-success">🌏 Buka Aplikasi Utama</button>
+                <button onclick="testDropdown()">🧪 Test Dropdown Manual</button>
+                <button onclick="reloadScript()">🔄 Reload wilayah.js</button>
+                <button onclick="copyDiagnostic()" class="btn-warning">📋 Copy Diagnostic Info</button>
+            </div>
+
+            <!-- Section 6: Recommendations -->
+            <div class="section" id="recommendations">
+                <div class="section-title">💡 6. Rekomendasi</div>
+                <div id="recommendation-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load wilayah.js -->
+    <script src="./wilayah.js"></script>
+
+    <script>
+        let diagnosticData = {};
+
+        function addStatus(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            const div = document.createElement('div');
+            div.className = `status-item ${type}`;
+            
+            let icon = '•';
+            if (type === 'pass') icon = '✓';
+            else if (type === 'fail') icon = '✗';
+            else if (type === 'warning') icon = '⚠';
+            else if (type === 'info') icon = 'ℹ';
+            
+            div.innerHTML = `<strong>${icon}</strong> ${message}`;
+            container.appendChild(div);
+        }
+
+        function checkFileLoading() {
+            console.log('=== Checking File Loading ===');
+            
+            if (typeof WILAYAH_DATA !== 'undefined') {
+                addStatus('file-status', 'wilayah.js berhasil dimuat', 'pass');
+                diagnosticData.fileLoaded = true;
+                console.log('✓ wilayah.js loaded');
+                return true;
+            } else {
+                addStatus('file-status', 'wilayah.js TIDAK DIMUAT atau WILAYAH_DATA tidak terdefinisi', 'fail');
+                diagnosticData.fileLoaded = false;
+                console.error('✗ wilayah.js NOT loaded');
+                return false;
+            }
+        }
+
+        function analyzeData() {
+            console.log('=== Analyzing WILAYAH_DATA ===');
+            
+            if (typeof WILAYAH_DATA === 'undefined') {
+                addStatus('data-status', 'WILAYAH_DATA tidak tersedia untuk dianalisis', 'fail');
+                diagnosticData.dataValid = false;
+                return;
+            }
+
+            // Count total
+            let totalKabKota = 0;
+            let totalProvinsi = WILAYAH_DATA.length;
+            
+            WILAYAH_DATA.forEach(prov => {
+                totalKabKota += prov.i.length;
+            });
+
+            diagnosticData.totalProvinsi = totalProvinsi;
+            diagnosticData.totalKabKota = totalKabKota;
+            diagnosticData.dataValid = true;
+
+            addStatus('data-status', `Data valid: ${totalProvinsi} provinsi, ${totalKabKota} kabupaten/kota`, 'pass');
+            
+            // Create cards
+            const cardsHtml = `
+                <div class="card">
+                    <div class="card-title">📍 Total Provinsi</div>
+                    <div class="card-value">${totalProvinsi}</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">🏙️ Total Kab/Kota</div>
+                    <div class="card-value">${totalKabKota}</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📈 Rata-rata per Provinsi</div>
+                    <div class="card-value">${Math.round(totalKabKota / totalProvinsi)}</div>
+                </div>
+            `;
+            document.getElementById('data-cards').innerHTML = cardsHtml;
+
+            console.log(`✓ ${totalProvinsi} provinces, ${totalKabKota} kab/kota`);
+        }
+
+        function checkDOMElements() {
+            console.log('=== Checking DOM Elements ===');
+            
+            const elements = {
+                'wilayah-wrap': 'Container dropdown wilayah',
+                'wilayah-display': 'Tombol display dropdown',
+                'wilayah-display-text': 'Text placeholder dropdown',
+                'wilayah-panel': 'Panel dropdown (dibuat dinamis)',
+                'wilayah-list': 'Container list wilayah (dibuat dinamis)',
+                'wilayah-search': 'Input search (dibuat dinamis)'
+            };
+
+            let allFound = true;
+
+            for (const [id, desc] of Object.entries(elements)) {
+                const el = document.getElementById(id);
+                if (el) {
+                    addStatus('dom-status', `${desc} (#${id})`, 'pass');
+                    console.log(`✓ #${id} found`);
+                } else {
+                    addStatus('dom-status', `${desc} (#${id}) - TIDAK DITEMUKAN`, 'warning');
+                    console.warn(`⚠ #${id} not found`);
+                    allFound = false;
+                }
+            }
+
+            diagnosticData.domElementsComplete = allFound;
+        }
+
+        function showSampleData() {
+            console.log('=== Showing Sample Data ===');
+            
+            if (typeof WILAYAH_DATA === 'undefined' || WILAYAH_DATA.length === 0) {
+                document.getElementById('sample-data').innerHTML = '<div class="status-item fail">Tidak ada data untuk ditampilkan</div>';
+                return;
+            }
+
+            let html = '';
+            for (let i = 0; i < Math.min(3, WILAYAH_DATA.length); i++) {
+                const prov = WILAYAH_DATA[i];
+                html += `
+                    <div class="data-item">
+                        <strong style="color:#60a5fa;">${i + 1}. ${prov.g}</strong>
+                        <span class="badge badge-success">${prov.i.length} items</span>
+                        <div style="margin-left:20px; margin-top:5px; color:#94a3b8; font-size:0.85rem;">
+                            Contoh: ${prov.i.slice(0, 3).join(', ')}${prov.i.length > 3 ? '...' : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('sample-data').innerHTML = html;
+            console.log('✓ Sample data displayed');
+        }
+
+        function generateRecommendations() {
+            console.log('=== Generating Recommendations ===');
+            
+            const recContainer = document.getElementById('recommendation-content');
+            let html = '';
+
+            if (!diagnosticData.fileLoaded) {
+                html += `
+                    <div class="status-item fail">
+                        <strong>❌ FILE TIDAK DIMUAT</strong><br>
+                        File wilayah.js tidak berhasil dimuat. Kemungkinan penyebab:<br>
+                        • Path file salah (pastikan wilayah.js ada di folder yang sama)<br>
+                        • Permission error (check file access)<br>
+                        • JavaScript error di wilayah.js (check console)<br>
+                        <br><strong>Solusi:</strong> Periksa console browser untuk error detail.
+                    </div>
+                `;
+            } else if (!diagnosticData.dataValid) {
+                html += `
+                    <div class="status-item fail">
+                        <strong>❌ DATA TIDAK VALID</strong><br>
+                        WILAYAH_DATA loaded tapi tidak valid atau kosong.<br>
+                        <br><strong>Solusi:</strong> Periksa isi file wilayah.js.
+                    </div>
+                `;
+            } else if (!diagnosticData.domElementsComplete) {
+                html += `
+                    <div class="status-item warning">
+                        <strong>⚠ ELEMEN DOM TIDAK LENGKAP</strong><br>
+                        Beberapa elemen dropdown belum dibuat (wilayah-panel, wilayah-list, wilayah-search).<br>
+                        Ini NORMAL jika elemen dibuat dinamis oleh JavaScript.<br>
+                        <br><strong>Solusi:</strong> Buka aplikasi utama dan periksa apakah dropdown ter-inisialisasi.
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="status-item pass">
+                        <strong>✓ SEMUA CHECKS PASSED</strong><br>
+                        • File wilayah.js dimuat ✓<br>
+                        • Data valid: ${diagnosticData.totalProvinsi} provinsi, ${diagnosticData.totalKabKota} kab/kota ✓<br>
+                        • Elemen DOM lengkap ✓<br>
+                        <br><strong>Langkah selanjutnya:</strong> Klik tombol "Buka Aplikasi Utama" dan test dropdown.
+                    </div>
+                `;
+            }
+
+            // Always add general tips
+            html += `
+                <div class="status-item info" style="margin-top:15px;">
+                    <strong>💡 Tips Debugging:</strong><br>
+                    1. Buka aplikasi utama (index.html)<br>
+                    2. Tekan F12 untuk buka DevTools Console<br>
+                    3. Cari pesan error atau warning<br>
+                    4. Jalankan: <code>console.log(typeof WILAYAH_DATA)</code><br>
+                    5. Cek apakah ada error "WILAYAH_DATA tidak ditemukan"
+                </div>
+            `;
+
+            recContainer.innerHTML = html;
+        }
+
+        function runAllChecks() {
+            setTimeout(() => {
+                checkFileLoading();
+                analyzeData();
+                checkDOMElements();
+                showSampleData();
+                generateRecommendations();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results').style.display = 'block';
+
+                console.log('=== Diagnostic Complete ===');
+                console.log('Diagnostic Data:', diagnosticData);
+            }, 500);
+        }
+
+        // Actions
+        function openMainApp() {
+            window.open('./index.html', '_blank');
+        }
+
+        function testDropdown() {
+            if (typeof WILAYAH_DATA === 'undefined') {
+                alert('❌ WILAYAH_DATA tidak tersedia. Tidak bisa test dropdown.');
+                return;
+            }
+
+            const testWindow = window.open('', 'Test Dropdown', 'width=600,height=800');
+            testWindow.document.write(`
+                <html>
+                <head>
+                    <title>Test Dropdown</title>
+                    <style>
+                        body { font-family: Arial; padding: 20px; background: #1e293b; color: #e2e8f0; }
+                        select { width: 100%; padding: 10px; font-size: 14px; margin: 10px 0; }
+                        .info { background: #1e3a8a; padding: 10px; border-radius: 4px; margin: 10px 0; }
+                    </style>
+                </head>
+                <body>
+                    <h2>🧪 Test Dropdown Wilayah</h2>
+                    <div class="info">
+                        <strong>Status:</strong> WILAYAH_DATA tersedia dengan ${WILAYAH_DATA.length} provinsi.
+                    </div>
+                    <label>Pilih Kabupaten/Kota:</label>
+                    <select id="test-select" onchange="alert('Dipilih: ' + this.value)">
+                        <option value="">-- Pilih --</option>
+                    </select>
+                    <script>
+                        const data = ${JSON.stringify(WILAYAH_DATA)};
+                        const select = document.getElementById('test-select');
+                        
+                        data.forEach(prov => {
+                            const optgroup = document.createElement('optgroup');
+                            optgroup.label = prov.g;
+                            
+                            prov.i.forEach(kab => {
+                                const option = document.createElement('option');
+                                option.value = kab;
+                                option.textContent = kab;
+                                optgroup.appendChild(option);
+                            });
+                            
+                            select.appendChild(optgroup);
+                        });
+                        
+                        console.log('Dropdown populated with', data.length, 'provinces');
+                    </script>
+                </body>
+                </html>
+            `);
+        }
+
+        function reloadScript() {
+            addStatus('data-status', 'Mencoba reload wilayah.js...', 'info');
+            
+            const script = document.createElement('script');
+            script.src = './wilayah.js?' + Date.now();
+            script.onload = () => {
+                alert('✓ wilayah.js berhasil di-reload! Refresh halaman ini untuk melihat hasil.');
+                location.reload();
+            };
+            script.onerror = () => {
+                alert('✗ Gagal me-reload wilayah.js. Periksa path file dan console untuk error detail.');
+            };
+            document.head.appendChild(script);
+        }
+
+        function copyDiagnostic() {
+            const text = `
+=== DIAGNOSTIC REPORT: Dropdown Wilayah ===
+Tanggal: ${new Date().toLocaleString('id-ID')}
+
+File Loading: ${diagnosticData.fileLoaded ? 'OK' : 'FAILED'}
+Data Valid: ${diagnosticData.dataValid ? 'OK' : 'FAILED'}
+DOM Elements: ${diagnosticData.domElementsComplete ? 'OK' : 'INCOMPLETE'}
+
+${diagnosticData.dataValid ? `
+Data Statistics:
+- Total Provinsi: ${diagnosticData.totalProvinsi}
+- Total Kab/Kota: ${diagnosticData.totalKabKota}
+- Rata-rata per Provinsi: ${Math.round(diagnosticData.totalKabKota / diagnosticData.totalProvinsi)}
+` : ''}
+
+Browser: ${navigator.userAgent}
+==========================================
+            `.trim();
+
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✓ Diagnostic info berhasil di-copy ke clipboard!');
+            }).catch(() => {
+                alert('✗ Gagal copy ke clipboard. Gunakan Ctrl+C manual.');
+                console.log(text);
+            });
+        }
+
+        // Run on load
+        window.addEventListener('DOMContentLoaded', runAllChecks);
+    </script>
+</body>
+</html>
